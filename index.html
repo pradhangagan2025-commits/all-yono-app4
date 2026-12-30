@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALL YONO YOUR</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f5fa;
+      text-align: center;
+      padding: 50px 15px;
+    }
+
+    .container {
+      max-width: 380px;
+      margin: auto;
+      padding: 25px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 20px #0001;
+    }
+
+    h1 { color: #2455a4; }
+
+    button {
+      background: #2455a4;
+      color: white;
+      padding: 13px 25px;
+      border: 0;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #status { margin-top: 20px; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>ALL YONO YOUR</h1>
+    <p>Human Verification</p>
+
+    <div id="captcha"></div>
+
+    <p id="status">Complete CAPTCHA to continue.</p>
+
+    <button id="verify" disabled>
+      Verify & Continue
+    </button>
+  </div>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=loadCaptcha&render=explicit" async defer></script>
+
+  <script>
+    let captchaToken = "";
+
+    function loadCaptcha() {
+      turnstile.render("#captcha", {
+        sitekey: "YOUR_SITE_KEY",
+        callback: function(token) {
+          captchaToken = token;
+          document.getElementById("verify").disabled = false;
+        },
+        "expired-callback": function() {
+          captchaToken = "";
+          document.getElementById("verify").disabled = true;
+        }
+      });
+    }
+
+    document.getElementById("verify").onclick = async function() {
+      const status = document.getElementById("status");
+      status.textContent = "Verifying...";
+
+      try {
+        const response = await fetch("/api/verify", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({token: captchaToken})
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.ok) {
+          window.location.href = result.redirect;
+        } else {
+          status.textContent = "Verification failed. Try again.";
+        }
+      } catch (error) {
+        status.textContent = "Server unavailable. Try again later.";
+      }
+    };
+  </script>
+</body>
+</html>
